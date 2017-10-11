@@ -1,6 +1,6 @@
 # SQL Server Schema
 
-One great feature in SQL Server is the **schema** option.  
+One great feature in SQL Server is the [schema](https://technet.microsoft.com/en-us/library/dd283095%28v=sql.100%29.aspx?f=255&MSPPError=-2147217396) option.  
 You can configure your sync tables with schema if you target the `SqlSyncProvider`
 
 You have two way to configure schemas :  
@@ -19,3 +19,4 @@ agent.Configuration["Customer"].Schema = "SalesLT";
 agent.Configuration["CustomerAddress"].Schema = "SalesLT";
 
 ```
+Be careful, **schemas are not replicated if you target `SqliteSyncProvider` or `MySqlSyncProvider` as client providers**

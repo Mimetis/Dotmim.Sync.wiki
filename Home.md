@@ -1,7 +1,8 @@
 Welcome to the Dotmim.Sync wiki!
 
-Dotmim.Sync is the easiest way to handle synchronization between one master database and multiples slaves databases.  
-Choose either SQL Server, SQLite, MySQL, and (I hope soon...) Oracle and PostgreSQL !
+**Dotmim.Sync** is the easiest way to handle synchronization between one master database and multiples slaves databases. 
+**Dotmim.Sync** is cross-platforms, multi-databases and based on **.Net Standard 2.0**,  
+Choose either **SQL Server**, **SQLite**, **MySQL**, and (I hope soon...) Oracle and PostgreSQL !
 
 
 1. [Introduction to Domim.Sync](/Mimetis/Dotmim.Sync/wiki/01-Introduction)

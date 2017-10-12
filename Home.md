@@ -12,3 +12,4 @@ Choose either **SQL Server**, **SQLite**, **MySQL**, and (I hope soon...) Oracle
 5. [Managing sync direction on each table : Bidirectional / UploadOnly / DownloadOnly](/Mimetis/Dotmim.Sync/wiki/05-Set-a-direction-on-each-table)
 6. [How to manually handle conflicts](/Mimetis/Dotmim.Sync/wiki/06-Sync-conflict)
 7. [Implementing a Sync process with ASP.NET Core 2.0](/Mimetis/Dotmim.Sync/wiki/07-ASP.NET-Core-2.0-Web-Proxy)
+8. [Adding a table filter](https://github.com/Mimetis/Dotmim.Sync/wiki/08-Filtering-tables)

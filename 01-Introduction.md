@@ -1,29 +1,6 @@
-# Introduction
-
-**DotMim.Sync** is a new API, based on .Net Standard 2.0, allowing you to synchronize any kind of relational datasources.
-
-Multi Databases | Cross Plaform |  .Net Standard 2.0 
--------------|---------------------|--------------------
-x | x | x 
-
-
-Today supported databases are  :
-* SQL Server
-* SQLite
-* MySql
-
-Next availables providers (**NEED HELP**) :
-* PostgreSQL
-* Oracle
-
-**I'm currently looking for a .net developer with skills on Oracle or PostgreSQL to create the corresponding providers**
-
-The sync process is a **Master** - **Slave** model (and not a peer to peer model).
-
 # The simplest way to synchronize two databases
 
 Synchronizing multiples databases can be resumed like this :
-
 
 1. Choose a server provider : Can be `SqlSyncProvider` or `MySqlSyncProvider` (and more to come ..)
 2. Choose a client provider : Can be `SqlSyncProvider`, `SqliteSyncProvider` or `MySqlSyncProvider` (and more to come ..)

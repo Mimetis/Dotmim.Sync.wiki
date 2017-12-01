@@ -10,13 +10,15 @@ You can choose either `ConflictResolutionPolicy.ServerWins` or `ConflictResoluti
 
 ## Handling conflicts manually
 
-On the server side, you can handle a conflict. 
-Just subscribe on the `ApplyChangedFailed` event and choose the correct version.  
+If you decide to manually resolve a conflict, the `ConflictResolutionPolicy` option will be ignored.  
+A conflict is allways resolved from the server. 
+
+To be able to resolve a conflict, you just have to subscribe on the `ApplyChangedFailed` event and choose the correct version.  
 
 You will determinate the correct version through the `ApplyAction` object :
 
-* `ApplyAction.RetryWithForce` : The client row will be applied on server, even if there is a conflict, so the client row wins.
-* `ApplyAction.Continue` : The client row won't be applied on the server, so the server row wins.
+* `ConflictAction.ClientWins` : The client row will be applied on server, even if there is a conflict, so the client row wins.
+* `ConflictAction.ServerWins` : The client row won't be applied on the server, so the server row wins.
 
 ```
         agent.ApplyChangedFailed += ApplyChangedFailed;

@@ -1,0 +1,207 @@
+Let's see how the new **test project** actually work
+
+To be the most straightforward as possible, the test project is written with in mind several objectives:
+- Database agnostic
+- Write only one test (no more one test per provider)
+- Run on **all providers** for **all configurations**, on both **HTTP** and **TCP**
+- Test your provider with less than 20 lines of code (more or less)
+
+## Database agnostic code
+
+All tests are written with **Entityframework.Core** to be sure we are agnostic to the database provider.
+
+All class in the [/Models](https://github.com/Mimetis/Dotmim.Sync/tree/master/Tests/Dotmim.Sync.Tests/Models) directory are *EntityFramework Core* items (Table class and Database context) 
+
+The database model is a **heavy modified** *AdventureWorks light* model. 
+Indeed, you will retrieve same tables as AdventureWorks, but adapted to all the situations we want to tests (plus some new tables)
+
+The [AdventureWorksContext](https://github.com/Mimetis/Dotmim.Sync/blob/master/Tests/Dotmim.Sync.Tests/Models/AdventureWorksContext.cs) class use a **code first**, **fluent api** and **seeding data** to generate the server database.  
+
+### EntityFramework Core context compatible with all providers
+
+To manage all specific providers situations, the *EF Core Context* has a special enum [ProviderType](https://github.com/Mimetis/Dotmim.Sync/blob/master/Tests/Dotmim.Sync.Tests/Core/ProviderType.cs) to handle theses providers.
+
+First example: Managing **EF Core** provider (and its ConnectionString):
+```csharp
+switch (ProviderType)
+{
+    case ProviderType.Sql:
+        optionsBuilder.UseSqlServer(ConnectionString);
+        break;
+    case ProviderType.MySql:
+        optionsBuilder.UseMySql(ConnectionString);
+        break;
+    case ProviderType.Sqlite:
+        optionsBuilder.UseSqlite(ConnectionString);
+        break;
+}
+
+```
+
+Second example, the `ModifiedDate` default value (of the entity `Customer`) is not the same on `Sql` and on `MySql`:
+``` csharp
+// Skiping code to see the revelant code section we want to highlight here
+modelBuilder.Entity<Customer>(entity =>
+{
+    if (this.ProviderType == ProviderType.Sql)
+        entity.Property(e => e.ModifiedDate).HasDefaultValueSql("(getdate())");
+    else if (this.ProviderType == ProviderType.MySql)
+        entity.Property(e => e.ModifiedDate).HasDefaultValueSql("CURRENT_TIMESTAMP()");
+}
+```
+
+### Seeding datas
+
+The initial data are generated in a seeding method:
+```csharp
+protected void OnSeeding(ModelBuilder modelBuilder)
+{
+    modelBuilder.Entity<Address>().HasData(
+        new Address { AddressId = 1, AddressLine1 = "8713 Yosemite Ct.", City = "Bothell", StateProvince = "Washington", CountryRegion = "United States", PostalCode = "98011" },
+        new Address { AddressId = 2, AddressLine1 = "1318 Lasalle Street", City = "Bothell", StateProvince = "Washington", CountryRegion = "United States", PostalCode = "98011" 
+    );
+
+    Guid customerId1 = Guid.NewGuid();
+
+    modelBuilder.Entity<Customer>().HasData(
+        new Customer { CustomerId = customerId1, NameStyle = false, Title = "Mr.", FirstName = "Orlando", MiddleName = "N.", LastName = "Gee", CompanyName = "A Bike Store", SalesPerson = @"adventure-works\pamela0", EmailAddress = "orlando0@adventure-works.com", Phone = "245-555-0173", PasswordHash = "L/Rlwxzp4w7RWmEgXX+/A7cXaePEPcp+KwQhl2fJL7w=", PasswordSalt = "1KjXYs4=" }
+    );
+
+    modelBuilder.Entity<CustomerAddress>().HasData(
+        new CustomerAddress { CustomerId = customerId1, AddressId = 4, AddressType = "Main Office" },
+        new CustomerAddress { CustomerId = customerId1, AddressId = 5, AddressType = "Office Depot" }
+    );
+
+    modelBuilder.Entity<ProductCategory>().HasData(
+        new ProductCategory { ProductCategoryId = "BIKES", Name = "Bikes" },
+        new ProductCategory { ProductCategoryId = "COMPT", Name = "Components" }
+    );
+}
+```
+### Create a database for a specific provider
+
+Using this agnostic provider made the database generation easy.
+
+Here is the code used to generate the code for **SQL Server**:
+```csharp
+using (var ctx = new AdventureWorksContext(ProviderType.Sql, connectionString))
+{
+ ctx.Database.EnsureCreated();
+}
+```
+Here is the code used to generate the code for **MySql**:
+```csharp
+using (var ctx = new AdventureWorksContext(ProviderType.MySql, connectionString))
+{
+ ctx.Database.EnsureCreated();
+}
+```
+
+## A test method should be tested on every providers on every configurations
+
+We want to write our test method:
+- Only once (and not for all providers)
+- For all `SyncConfiguration` options
+- On both **HTTP** and **TCP**
+
+### Write once, run on all providers
+
+Let's use an abstract **base class** implementing all the tests in an agnostic way, then let's create a **provider class** inheriting this base class !
+
+The test base class [BasicTests](https://github.com/Mimetis/Dotmim.Sync/blob/master/Tests/Dotmim.Sync.Tests/BasicTests.cs) is an abstract class, defined all *agnostic* test.
+Each of these class methods are marked `virtual` to be able to override it in the *provider* test class.
+
+Let's see an example. One of the `BasicTests` tests method is, `Insert_One_Table_From_Server()`:
+
+```csharp
+public async virtual Task Insert_One_Table_From_Server()
+{
+    foreach (var conf in TestConfigurations.GetConfigurations())
+    {
+        var name = GetRandomString().ToLowerInvariant();
+        var productNumber = GetRandomString(10).ToUpperInvariant();
+
+        Product product = new Product { ProductId = Guid.NewGuid(), Name = name, ProductNumber = productNumber };
+
+        using (var serverDbCtx = GetServerDbContext())
+        {
+            serverDbCtx.Product.Add(product);
+            await serverDbCtx.SaveChangesAsync();
+        }
+
+        var results = await this.testRunner.RunTestsAsync(conf);
+
+        foreach (var trr in results)
+        {
+            Assert.Equal(1, trr.Results.TotalChangesDownloaded);
+            Assert.Equal(0, trr.Results.TotalChangesUploaded);
+        }
+    }
+}
+```
+This method does not have any `Sql` or `MySql` script, anyway it performs an `Insert` into the server database.
+Thanks to *EntityFramework Core* this method is agnostic to all databases provider, and will work on both `Sql`, `MySql`, `Sqlite` and so on...
+
+### For all SyncConfiguration options
+
+The `foreach (var conf in TestConfigurations.GetConfigurations())` statement will create all the `SyncConfiguration` options we can use (use bulk operations or not, use a batch folder or not, use `JSON` on `Binary `and so on ...)
+
+### For all client providers
+
+The `await this.testRunner.RunTestsAsync(conf)` statement will be in charge to launch your test method on:
+- Each client provider (for now, it will test on `SQL Server`, `MySql` and `Sqlite`
+- Both on **TCP** using a simple `SyncAgent` and on **HTTP** using a combo `WebProxyServerProvider` / `WebProxyClientProvider`
+
+Behind the scene you have the class [ProviderRun](https://github.com/Mimetis/Dotmim.Sync/blob/master/Tests/Dotmim.Sync.Tests/Core/ProviderRun.cs) in charge to launch your test on both **HTTP** and **TCP**:
+
+*Code extract of the `RunAsync()` method:*
+```csharp
+
+// server proxy
+var proxyServerProvider = new WebProxyServerProvider(serverFixture.ServerProvider);
+var proxyClientProvider = new WebProxyClientProvider();
+
+var syncTables = tables ?? serverFixture.Tables;
+
+// local test, through tcp
+if (!IsHttp)
+{
+    // create agent
+    if (this.Agent == null || !reuseAgent)
+        this.Agent = new SyncAgent(Provider, serverFixture.ServerProvider, syncTables);
+
+    // copy conf settings
+    if (conf != null)
+        serverFixture.CopyConfiguration(this.Agent.Configuration, conf);
+    Results = await this.Agent.SynchronizeAsync();
+}
+
+// -----------------------------------------------------------------------
+// HTTP
+// -----------------------------------------------------------------------
+
+// tests through http proxy
+if (IsHttp)
+{
+    var syncHttpTables = tables ?? serverFixture.Tables;
+
+    // client handler
+    using (var server = new KestrellTestServer())
+    {
+        // server handler
+        var serverHandler = new RequestDelegate(async context =>
+        {
+            // sync
+            await proxyServerProvider.HandleRequestAsync(context);
+        });
+...
+}
+```
+
+## Writing your tests for your provider
+
+**Work in Progres !!**
+
+Look into the code, for **Sql Server**:
+- /SqlServer/[SqlServerFixture](https://github.com/Mimetis/Dotmim.Sync/blob/master/Tests/Dotmim.Sync.Tests/SqlServer/SqlServerFixture.cs) : Class in charge of creating / droping your server database, and provide your `CoreProvider` provider you want to test
+- /SqlServer/[SqlServerBasicTests](https://github.com/Mimetis/Dotmim.Sync/blob/master/Tests/Dotmim.Sync.Tests/SqlServer/SqlServerBasicTests.cs) : Class that will inherits from [BasicTestsBase](https://github.com/Mimetis/Dotmim.Sync/blob/master/Tests/Dotmim.Sync.Tests/BasicTests.cs) class and will define the tables you want to synchronise and the tests you want to ...test !

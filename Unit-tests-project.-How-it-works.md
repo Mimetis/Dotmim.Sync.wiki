@@ -82,14 +82,14 @@ protected void OnSeeding(ModelBuilder modelBuilder)
 
 Using this agnostic provider made the database generation easy.
 
-Here is the code used to generate the code for **SQL Server**:
+Here is the code used to generate the whole database (schema and seeding datas) on **SQL Server**:
 ```csharp
 using (var ctx = new AdventureWorksContext(ProviderType.Sql, connectionString))
 {
  ctx.Database.EnsureCreated();
 }
 ```
-Here is the code used to generate the code for **MySql**:
+Here is the code used to generate the whole database (schema and seeding datas) on **MySql**:
 ```csharp
 using (var ctx = new AdventureWorksContext(ProviderType.MySql, connectionString))
 {

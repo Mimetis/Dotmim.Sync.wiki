@@ -99,19 +99,40 @@ using (var ctx = new AdventureWorksContext(ProviderType.MySql, connectionString)
 
 ## A test method should be tested on every providers on every configurations
 
-We want to write our test method:
-- Only once (and not for all providers)
-- For all `SyncConfiguration` options
+What we want, when we are writing a test:
+- Write it only once (and not for all providers)
+- Run it for all `SyncConfiguration` options
 - On both **HTTP** and **TCP**
 
 ### Write once, run on all providers
 
-Let's use an abstract **base class** implementing all the tests in an agnostic way, then let's create a **provider class** inheriting this base class !
+The abstract class [BasicTests](https://github.com/Mimetis/Dotmim.Sync/blob/master/Tests/Dotmim.Sync.Tests/BasicTests.cs) defines all the tests, in an agnostic way.
+Each of the tests methods are marked `virtual` to be able to override them in the *real* **provider test class**.
 
-The test base class [BasicTests](https://github.com/Mimetis/Dotmim.Sync/blob/master/Tests/Dotmim.Sync.Tests/BasicTests.cs) is an abstract class, defined all *agnostic* test.
-Each of these class methods are marked `virtual` to be able to override it in the *provider* test class.
 
-Let's see an example. One of the `BasicTests` tests method is, `Insert_One_Table_From_Server()`:
+Indeed, your provider class which inherits `BasicTests` will be the class with all **XUnit** data annotations. Under the hood, your class will just call the base class with the correct provider.
+
+Here is an example, inspired from the `SqlServerBasicTests` class:
+```csharp
+[TestCaseOrderer("Dotmim.Sync.Tests.Misc.PriorityOrderer", "Dotmim.Sync.Tests")]
+[Collection("SqlServer")]
+public class SqlServerBasicTests : BasicTestsBase, IClassFixture<SqlServerFixture>
+{
+    public SqlServerBasicTests(SqlServerFixture fixture) : base(fixture)
+    {
+        // Mix of dbo, SalesLT and no schema provided in string array
+        this.fixture.Tables = new string[] { "SalesLT.ProductCategory"};
+    }
+
+    [Fact, TestPriority(1)]
+    public override Task Insert_One_Table_From_Server()
+    {
+        return base.Insert_One_Table_From_Server();
+    }
+}
+```
+
+And an extract from the `BasicTests` class:
 
 ```csharp
 public async virtual Task Insert_One_Table_From_Server()
@@ -132,10 +153,7 @@ public async virtual Task Insert_One_Table_From_Server()
         var results = await this.testRunner.RunTestsAsync(conf);
 
         foreach (var trr in results)
-        {
             Assert.Equal(1, trr.Results.TotalChangesDownloaded);
-            Assert.Equal(0, trr.Results.TotalChangesUploaded);
-        }
     }
 }
 ```

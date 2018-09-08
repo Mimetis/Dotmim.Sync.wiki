@@ -120,8 +120,6 @@ public class SqlServerBasicTests : BasicTestsBase, IClassFixture<SqlServerFixtur
 {
     public SqlServerBasicTests(SqlServerFixture fixture) : base(fixture)
     {
-        // Mix of dbo, SalesLT and no schema provided in string array
-        this.fixture.Tables = new string[] { "SalesLT.ProductCategory"};
     }
 
     [Fact, TestPriority(1)]
@@ -182,7 +180,7 @@ var proxyClientProvider = new WebProxyClientProvider();
 var syncTables = tables ?? serverFixture.Tables;
 
 // local test, through tcp
-if (!IsHttp)
+if (NetworkType == NetworkType.Tcp)
 {
     // create agent
     if (this.Agent == null || !reuseAgent)
@@ -199,7 +197,7 @@ if (!IsHttp)
 // -----------------------------------------------------------------------
 
 // tests through http proxy
-if (IsHttp)
+if (NetworkType == NetworkType.Http)
 {
     var syncHttpTables = tables ?? serverFixture.Tables;
 
@@ -221,5 +219,42 @@ if (IsHttp)
 **Work in Progres !!**
 
 Look into the code, for **Sql Server**:
-- /SqlServer/[SqlServerFixture](https://github.com/Mimetis/Dotmim.Sync/blob/master/Tests/Dotmim.Sync.Tests/SqlServer/SqlServerFixture.cs) : Class in charge of creating / droping your server database, and provide your `CoreProvider` provider you want to test
-- /SqlServer/[SqlServerBasicTests](https://github.com/Mimetis/Dotmim.Sync/blob/master/Tests/Dotmim.Sync.Tests/SqlServer/SqlServerBasicTests.cs) : Class that will inherits from [BasicTestsBase](https://github.com/Mimetis/Dotmim.Sync/blob/master/Tests/Dotmim.Sync.Tests/BasicTests.cs) class and will define the tables you want to synchronise and the tests you want to ...test !
+- /SqlServer/[SqlServerFixture](https://github.com/Mimetis/Dotmim.Sync/blob/master/Tests/Dotmim.Sync.Tests/SqlServer/SqlServerFixture.cs) : Straightforward.  
+Just inherits from the base `ProviderFixture<CoreProvider>`, et the `ProviderType` you are creating and complete the method to retrieive your provider:
+```csharp
+public class SqlServerFixture : ProviderFixture<CoreProvider>
+{
+    public override ProviderType ProviderType => ProviderType.Sql;
+
+    public override CoreProvider NewServerProvider(string connectionString)
+    {
+        return new SqlSyncProvider(connectionString);
+    }
+}
+```
+- /SqlServer/[SqlServerBasicTests](https://github.com/Mimetis/Dotmim.Sync/blob/master/Tests/Dotmim.Sync.Tests/SqlServer/SqlServerBasicTests.cs) : Class that will inherits from [BasicTestsBase](https://github.com/Mimetis/Dotmim.Sync/blob/master/Tests/Dotmim.Sync.Tests/BasicTests.cs) class and will define the the tests you want to ...test !
+```csharp
+[TestCaseOrderer("Dotmim.Sync.Tests.Misc.PriorityOrderer", "Dotmim.Sync.Tests")]
+[Collection("SqlServer")]
+public class SqlServerBasicTests : BasicTestsBase, IClassFixture<SqlServerFixture>
+{
+    public SqlServerBasicTests(SqlServerFixture fixture) : base(fixture)
+    {
+    }
+
+    [Fact, TestPriority(0)]
+    public override Task Initialize()
+    {
+        return base.Initialize();
+    }
+
+    [Fact, TestPriority(1)]
+    public override Task Insert_One_Table_From_Server()
+    {
+        return base.Insert_One_Table_From_Server();
+    }
+}
+```
+*Note* : To be able to run all providers test in parrallel, and be sure there won't be any collision, please provide a une `Collection("")` attribute
+
+And that's all !

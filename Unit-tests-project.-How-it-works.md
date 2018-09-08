@@ -216,11 +216,12 @@ if (NetworkType == NetworkType.Http)
 
 ## Writing your tests for your provider
 
-**Work in Progres !!**
+- Write your server fixture.
+- Write your server class tests.
 
-Look into the code, for **Sql Server**:
-- /SqlServer/[SqlServerFixture](https://github.com/Mimetis/Dotmim.Sync/blob/master/Tests/Dotmim.Sync.Tests/SqlServer/SqlServerFixture.cs) : Straightforward.  
-Just inherits from the base `ProviderFixture<CoreProvider>`, et the `ProviderType` you are creating and complete the method to retrieive your provider:
+Example from the **Sql Server** provider:
+
+- [SqlServerFixture.cs](https://github.com/Mimetis/Dotmim.Sync/blob/master/Tests/Dotmim.Sync.Tests/SqlServer/SqlServerFixture.cs) : Just inherits from the base `ProviderFixture<CoreProvider>`, set the correct `ProviderType` and complete the method to retrieive your provider:
 ```csharp
 public class SqlServerFixture : ProviderFixture<CoreProvider>
 {

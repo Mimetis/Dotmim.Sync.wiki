@@ -233,7 +233,7 @@ public class SqlServerFixture : ProviderFixture<CoreProvider>
     }
 }
 ```
-- /SqlServer/[SqlServerBasicTests](https://github.com/Mimetis/Dotmim.Sync/blob/master/Tests/Dotmim.Sync.Tests/SqlServer/SqlServerBasicTests.cs) : Class that will inherits from [BasicTestsBase](https://github.com/Mimetis/Dotmim.Sync/blob/master/Tests/Dotmim.Sync.Tests/BasicTests.cs) class and will define the the tests you want to ...test !
+- [SqlServerBasicTests.cs](https://github.com/Mimetis/Dotmim.Sync/blob/master/Tests/Dotmim.Sync.Tests/SqlServer/SqlServerBasicTests.cs) : Class that will inherits from [BasicTestsBase](https://github.com/Mimetis/Dotmim.Sync/blob/master/Tests/Dotmim.Sync.Tests/BasicTests.cs) class and will define the the tests you want to ...test !
 ```csharp
 [TestCaseOrderer("Dotmim.Sync.Tests.Misc.PriorityOrderer", "Dotmim.Sync.Tests")]
 [Collection("SqlServer")]
@@ -259,3 +259,60 @@ public class SqlServerBasicTests : BasicTestsBase, IClassFixture<SqlServerFixtur
 *Note* : To be able to run all providers test in parrallel, and be sure there won't be any collision, please provide a une `Collection("")` attribute
 
 And that's all !
+
+## Configuring the Dotmim.Sync.Test project
+
+All the user configuration is made in the `Setup` class, especially in the `OnConfiguring` method.
+
+You will be able to:
+- Setup the providers you want to test
+- Setup the network type (**TCP** / **HTTP**) you want to test
+- Setup the server database name & connection string
+- Setup the tables you want to test
+
+```csharp
+internal static void OnConfiguring<T>(ProviderFixture<T> providerFixture) where T : CoreProvider
+{
+    // Set tables to be used for SQL Server (including schema)
+    var sqlTables = new string[]
+    {
+        "SalesLT.ProductCategory", "SalesLT.ProductModel", "SalesLT.Product", "Customer", "Address", "CustomerAddress",
+        "SalesLT.SalesOrderHeader", "SalesLT.SalesOrderDetail", "dbo.Sql", "Posts", "Tags", "PostTag"
+    };
+
+    // Set tables to be used for MySql
+    var mySqlTables = new string[]
+    {
+        "productcategory", "productmodel", "product", "customer", "address","customeraddress",
+        "salesorderheader", "salesorderdetail", "sql", "posts", "tags", "posttag"
+    };
+
+    // 1) Add database name
+    providerFixture.AddDatabaseName(ProviderType.Sql, "SqlAdventureWorks");
+    providerFixture.AddDatabaseName(ProviderType.MySql, "mysqladventureworks");
+
+    // 2) Add tables
+    providerFixture.AddTables(ProviderType.Sql, sqlTables);
+    providerFixture.AddTables(ProviderType.MySql, mySqlTables);
+
+    // 3) Add runs
+
+    // Enable the test to run on TCP / HTTP and on various client
+    // Example : EnableClientType((ProviderType.Sql, NetworkType.Tcp), ProviderType.Sql | ProviderType.MySql | ProviderType.Sqlite)
+    // 1st arg : (NetworkType.Tcp, ProviderType.Sql) : For a server provider SQL and on TCP
+    // 2nd arg : ProviderType.Sql | ProviderType.MySql | ProviderType.Sqlite : Enable tests on clients of type Sql, MySql and Sqlite
+
+    // SQL Server provider
+    providerFixture.AddRun((ProviderType.Sql, NetworkType.Tcp), ProviderType.Sql | ProviderType.Sqlite);
+    providerFixture.AddRun((ProviderType.Sql, NetworkType.Http), ProviderType.Sqlite);
+
+    // My SQL (disable http to go faster on app veyor)
+    providerFixture.AddRun((ProviderType.MySql, NetworkType.Tcp),ProviderType.MySql | ProviderType.Sqlite);
+
+    // Exception for App veyor to be more efficient :)
+    if (!IsOnAppVeyor)
+        providerFixture.AddRun((ProviderType.MySql, NetworkType.Http), ProviderType.Sql |ProviderType.MySql | ProviderType.Sqlite);
+}
+```
+
+
